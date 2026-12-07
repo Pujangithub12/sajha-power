@@ -1,9 +1,8 @@
-import { Account, AppwriteException, Client, Users } from "node-appwrite";
+import { Account, AppwriteException, Client, ID, Query, Users } from "node-appwrite";
 
-// Admin sign-in is handled by Appwrite Auth. An Appwrite user counts as an
-// admin only if it carries the "admin" label (set in the Appwrite console
-// under Auth → user → Labels), so other users in the project can't sign in here.
-export const ADMIN_LABEL = "admin";
+// The admin is whoever owns the ADMIN_EMAIL address. Their password lives in
+// Appwrite Auth (as the Appwrite user with that email); forgot-password uses
+// Appwrite's email OTP, which sends a 6-digit code to ADMIN_EMAIL.
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -13,8 +12,15 @@ function requireEnv(name: string): string {
   return value;
 }
 
-// Acts as a guest (no API key): needed for login and password recovery,
-// which Appwrite only allows for unauthenticated callers.
+function adminEmail(): string {
+  return requireEnv("ADMIN_EMAIL").trim().toLowerCase();
+}
+
+export function isAdminEmail(email: string): boolean {
+  return email.trim().toLowerCase() === adminEmail();
+}
+
+// Acts as a guest (no API key): login and OTP endpoints only allow guests.
 function guestAccount(): Account {
   const client = new Client()
     .setEndpoint(requireEnv("APPWRITE_ENDPOINT"))
@@ -31,57 +37,81 @@ function adminUsers(): Users {
   return new Users(client);
 }
 
-function isAuthFailure(err: unknown): boolean {
+function isClientError(err: unknown): boolean {
   const code = (err as AppwriteException)?.code;
-  return code === 400 || code === 401 || code === 404;
+  return typeof code === "number" && code >= 400 && code < 500;
 }
 
-// Returns true only for valid credentials of a user labelled "admin".
-// Throws on configuration/network problems so they surface as real errors.
+async function findAdminUserId(): Promise<string | null> {
+  const result = await adminUsers().list({
+    queries: [Query.equal("email", [adminEmail()]), Query.limit(1)],
+  });
+  return result.users[0]?.$id ?? null;
+}
+
+async function discardSession(userId: string, sessionId: string): Promise<void> {
+  // The site keeps its own signed cookie; the Appwrite session isn't needed.
+  await adminUsers()
+    .deleteSession({ userId, sessionId })
+    .catch((err) => console.error("Failed to clean up Appwrite session:", err));
+}
+
+// True only when the email is ADMIN_EMAIL and the password matches the
+// Appwrite user with that email. Throws on configuration/network problems.
 export async function verifyAdminLogin(email: string, password: string): Promise<boolean> {
+  if (!isAdminEmail(email)) return false;
+
   let session;
   try {
-    session = await guestAccount().createEmailPasswordSession({ email, password });
+    session = await guestAccount().createEmailPasswordSession({ email: adminEmail(), password });
   } catch (err) {
-    if (isAuthFailure(err)) return false;
+    if (isClientError(err)) return false;
     throw err;
   }
-
-  const users = adminUsers();
-  try {
-    const user = await users.get({ userId: session.userId });
-    return user.status && user.labels.includes(ADMIN_LABEL);
-  } finally {
-    // The site keeps its own signed cookie; the Appwrite session isn't needed.
-    await users
-      .deleteSession({ userId: session.userId, sessionId: session.$id })
-      .catch((err) => console.error("Failed to clean up Appwrite session:", err));
-  }
+  await discardSession(session.userId, session.$id);
+  return true;
 }
 
-// Sends Appwrite's password-recovery email. The link points at `resetUrl`
-// with ?userId=...&secret=... appended. Unknown emails are ignored silently.
-export async function sendPasswordRecovery(email: string, resetUrl: string): Promise<void> {
-  try {
-    await guestAccount().createRecovery({ email, url: resetUrl });
-  } catch (err) {
-    if ((err as AppwriteException)?.code === 404) return;
-    throw err;
-  }
+// Emails a 6-digit code to ADMIN_EMAIL (valid 15 minutes). Does nothing for
+// any other address. If no Appwrite user exists for ADMIN_EMAIL yet, Appwrite
+// creates one, so the first password can also be set through this flow.
+export async function sendAdminResetCode(email: string): Promise<void> {
+  if (!isAdminEmail(email)) return;
+  const userId = (await findAdminUserId()) ?? ID.unique();
+  await guestAccount().createEmailToken({ userId, email: adminEmail() });
 }
 
-export async function completePasswordRecovery(
-  userId: string,
-  secret: string,
-  password: string
+export async function resetAdminPasswordWithCode(
+  email: string,
+  code: string,
+  newPassword: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  const invalid = { ok: false as const, error: "Invalid or expired code." };
+  if (!isAdminEmail(email)) return invalid;
+
+  const userId = await findAdminUserId();
+  if (!userId) return invalid;
+
+  let session;
   try {
-    await guestAccount().updateRecovery({ userId, secret, password });
-    return { ok: true };
+    session = await guestAccount().createSession({ userId, secret: code });
   } catch (err) {
-    if (err instanceof AppwriteException && err.code >= 400 && err.code < 500) {
-      return { ok: false, error: err.message || "Reset link is invalid or has expired." };
+    if (isClientError(err)) return invalid;
+    throw err;
+  }
+
+  try {
+    await adminUsers().updatePassword({ userId, password: newPassword });
+  } catch (err) {
+    if (isClientError(err)) {
+      return {
+        ok: false,
+        error: (err as AppwriteException).message || "Password does not meet the requirements.",
+      };
     }
     throw err;
+  } finally {
+    await discardSession(userId, session.$id);
   }
+  return { ok: true };
 }
