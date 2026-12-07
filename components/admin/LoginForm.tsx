@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, KeyRound, ArrowLeft } from "lucide-react";
 
@@ -25,6 +25,15 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Lock page scroll while the login screen is shown.
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,8 +125,11 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center px-4 py-24">
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-100 shadow-sm p-8">
+    // Pinned below the sticky navbar (h-18) so the form stays centred and the
+    // page behind it doesn't scroll; scrolls internally only on very short screens.
+    <div className="fixed inset-x-0 top-18 bottom-0 z-40 overflow-y-auto bg-linear-to-br from-primary-50 via-white to-primary-100">
+      <div className="min-h-full flex items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm bg-white rounded-2xl border border-slate-100 shadow-lg p-8">
         <div className="w-12 h-12 rounded-xl bg-primary-50 flex items-center justify-center mb-6">
           {mode === "login" ? (
             <Lock className="w-6 h-6 text-primary-600" />
@@ -264,6 +276,7 @@ export default function LoginForm() {
             </form>
           </>
         )}
+      </div>
       </div>
     </div>
   );

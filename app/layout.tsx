@@ -3,6 +3,8 @@ import { Roboto } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { cookies } from "next/headers";
+import { ADMIN_SESSION_COOKIE, isValidSessionToken } from "@/lib/adminAuth";
 
 const roboto = Roboto({
   variable: "--font-roboto",
@@ -16,15 +18,18 @@ export const metadata: Metadata = {
     "Sajha Power Company Limited is Nepal's premier hydro power and energy infrastructure developer, delivering sustainable electricity solutions through engineering excellence.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies();
+  const isAdmin = isValidSessionToken(cookieStore.get(ADMIN_SESSION_COOKIE)?.value);
+
   return (
     <html lang="en" className={`${roboto.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Navbar />
+        <Navbar isAdmin={isAdmin} />
         <main className="flex-1">{children}</main>
         <Footer/>
       </body>

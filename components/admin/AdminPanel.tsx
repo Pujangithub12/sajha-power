@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Trash2, UploadCloud, FileText, Image as ImageIcon, FileQuestion } from "lucide-react";
+import { UploadCloud, FileText, Image as ImageIcon, FileQuestion } from "lucide-react";
 import DisclosureEditButton from "@/components/DisclosureEditButton";
+import DisclosureDeleteButton from "@/components/DisclosureDeleteButton";
 import {
   ALLOWED_CONTENT_TYPES,
   DISCLOSURE_CATEGORIES,
@@ -34,7 +35,6 @@ export default function AdminPanel() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadFiles = useCallback(async (cat: DisclosureCategory) => {
@@ -56,11 +56,6 @@ export default function AdminPanel() {
     setError("");
     setSuccess("");
   }, [category, loadFiles]);
-
-  const handleLogout = async () => {
-    await fetch("/api/admin/logout", { method: "POST" });
-    router.refresh();
-  };
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,27 +112,6 @@ export default function AdminPanel() {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Delete this file? This cannot be undone.")) return;
-    setDeletingId(id);
-    setError("");
-    try {
-      const res = await fetch(`/api/admin/disclosure/${category}/${id}`, { method: "DELETE" });
-      if (res.status === 401) {
-        setError("Your session has expired. Please sign in again.");
-        router.refresh();
-        return;
-      }
-      if (!res.ok) {
-        setError("Failed to delete file.");
-        return;
-      }
-      setFiles((prev) => prev.filter((f) => f.id !== id));
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div className="flex items-center justify-between mb-10">
@@ -145,12 +119,6 @@ export default function AdminPanel() {
           <h1 className="text-2xl font-bold text-slate-900">Disclosure Documents</h1>
           <p className="text-slate-500 text-sm mt-1">Upload and manage published documents.</p>
         </div>
-        <button
-          onClick={handleLogout}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg text-slate-600 hover:bg-slate-100 transition-colors text-sm font-medium"
-        >
-          <LogOut className="w-4 h-4" /> Log Out
-        </button>
       </div>
 
       {/* Category Tabs */}
@@ -245,14 +213,12 @@ export default function AdminPanel() {
                       setFiles((prev) => prev.map((f) => (f.id === updated.id ? updated : f)))
                     }
                   />
-                  <button
-                    onClick={() => handleDelete(file.id)}
-                    disabled={deletingId === file.id}
-                    className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-red-600 hover:bg-red-50 transition-colors text-sm font-medium disabled:opacity-60 flex-shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                    {deletingId === file.id ? "Deleting..." : "Delete"}
-                  </button>
+                  <DisclosureDeleteButton
+                    category={category}
+                    id={file.id}
+                    title={file.title}
+                    onDeleted={(id) => setFiles((prev) => prev.filter((f) => f.id !== id))}
+                  />
                   </div>
                 </div>
               );

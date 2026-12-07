@@ -93,7 +93,7 @@ export default function DisclosureFileList({
             {isAdmin && (
               <>
                 <DisclosureEditButton category={category} file={file} />
-                <DisclosureDeleteButton category={category} id={file.id} />
+                <DisclosureDeleteButton category={category} id={file.id} title={file.title} />
               </>
             )}
             </div>
