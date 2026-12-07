@@ -58,5 +58,6 @@ export async function POST(
   };
 
   await addManifestEntry(category, entry);
+
   return NextResponse.json({ file: entry });
 }

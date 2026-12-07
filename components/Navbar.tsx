@@ -17,7 +17,15 @@ const navLinks = [
     ],
   },
   { name: "Services", href: "/services" },
-  { name: "Projects", href: "/projects" },
+  {
+    name: "Projects",
+    children: [
+      {
+        name: "Lower Balephi Hydroelectric Project (22.5 MW)",
+        href: "/projects/lower-balephi-hydroelectric-project",
+      },
+    ],
+  },
   { name: "Gallery", href: "/gallery" },
   {
     name: "Disclosure",

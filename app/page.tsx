@@ -66,28 +66,13 @@ const features = [
   },
 ];
 
-const projects = [
-  {
-    name: "Upper Trishuli 3A",
-    capacity: "60 MW",
-    location: "Rasuwa, Nepal",
-    status: "Operational",
-    image: "bg-gradient-to-br from-primary-600 to-primary-800",
-  },
-  {
-    name: "Kulekhani III",
-    capacity: "14 MW",
-    location: "Makwanpur, Nepal",
-    status: "Operational",
-    image: "bg-gradient-to-br from-secondary-600 to-secondary-800",
-  },
-  {
-    name: "Tamor Hydro Project",
-    capacity: "120 MW",
-    location: "Panchthar, Nepal",
-    status: "Under Construction",
-    image: "bg-gradient-to-br from-amber-600 to-orange-800",
-  },
+const galleryPreviewImages = [
+  { src: "/sajha/First Blast of the Project on 2024-11-18.jpg", caption: "First blast of the project" },
+  { src: "/sajha/Adit Tunnel completed 510 meter.jpg", caption: "Adit tunnel completed to 510 meters" },
+  { src: "/sajha/Picture7.jpg", caption: "Dam structure under construction" },
+  { src: "/sajha/Picture13.png", caption: "Tunnel drilling jumbo in operation" },
+  { src: "/sajha/33 kV double Circuit to Lamosanghu.jpg", caption: "33 kV double circuit line to Lamosanghu" },
+  { src: "/sajha/outlet tunnel.jpg", caption: "Outlet tunnel portal" },
 ];
 
 export default function HomePage() {
@@ -241,7 +226,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Featured Projects */}
+      {/* Gallery Preview */}
       <section className="py-24 bg-dark-900 relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary-600/10 rounded-full blur-3xl" />
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary-600/10 rounded-full blur-3xl" />
@@ -250,42 +235,39 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-12">
             <div>
               <span className="inline-block px-4 py-1.5 rounded-full bg-primary-500/10 border border-primary-500/20 text-primary-400 text-sm font-semibold mb-4">
-                Featured Projects
+                Gallery
               </span>
               <h2 className="text-3xl md:text-4xl font-bold text-white">
-                Powering Communities
+                Our Work In Pictures
               </h2>
             </div>
             <Link
-              href="/projects"
+              href="/gallery"
               className="mt-4 md:mt-0 inline-flex items-center gap-2 text-primary-400 hover:text-primary-300 font-semibold transition-colors"
             >
-              View All Projects <ArrowRight className="w-5 h-5" />
+              View Full Gallery <ArrowRight className="w-5 h-5" />
             </Link>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-6">
-            {projects.map((project, index) => (
-              <div
-                key={index}
-                className="group bg-dark-800 rounded-2xl overflow-hidden border border-slate-700/50 hover:border-primary-500/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary-900/20"
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {galleryPreviewImages.map((image) => (
+              <Link
+                key={image.src}
+                href="/gallery"
+                className="group relative aspect-[4/3] rounded-2xl overflow-hidden border border-slate-700/50 hover:border-primary-500/30 transition-all duration-300"
               >
-                <div className={`h-48 ${project.image} relative overflow-hidden`}>
-                  <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
-                  <div className="absolute top-4 right-4 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold">
-                    {project.status}
-                  </div>
+                <Image
+                  src={image.src}
+                  alt={image.caption}
+                  fill
+                  className="object-cover group-hover:scale-105 transition-transform duration-500"
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                />
+                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300" />
+                <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <p className="text-white text-sm font-medium">{image.caption}</p>
                 </div>
-                <div className="p-6">
-                  <h3 className="text-xl font-bold text-white mb-2 group-hover:text-primary-400 transition-colors">
-                    {project.name}
-                  </h3>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-primary-400 font-semibold">{project.capacity}</span>
-                    <span className="text-slate-400">{project.location}</span>
-                  </div>
-                </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

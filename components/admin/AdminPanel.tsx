@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Trash2, UploadCloud, FileText, Image as ImageIcon, FileQuestion } from "lucide-react";
+import DisclosureEditButton from "@/components/DisclosureEditButton";
 import {
   ALLOWED_CONTENT_TYPES,
   DISCLOSURE_CATEGORIES,
@@ -236,6 +237,14 @@ export default function AdminPanel() {
                       </p>
                     </div>
                   </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                  <DisclosureEditButton
+                    category={category}
+                    file={file}
+                    onSaved={(updated) =>
+                      setFiles((prev) => prev.map((f) => (f.id === updated.id ? updated : f)))
+                    }
+                  />
                   <button
                     onClick={() => handleDelete(file.id)}
                     disabled={deletingId === file.id}
@@ -244,6 +253,7 @@ export default function AdminPanel() {
                     <Trash2 className="w-4 h-4" />
                     {deletingId === file.id ? "Deleting..." : "Delete"}
                   </button>
+                  </div>
                 </div>
               );
             })}
