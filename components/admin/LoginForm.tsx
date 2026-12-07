@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Lock, KeyRound, ArrowLeft } from "lucide-react";
 
-type Mode = "login" | "forgot-request" | "forgot-sent";
+type Mode = "login" | "forgot-request" | "forgot-reset";
 
 const inputClass =
   "w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all";
@@ -17,6 +17,10 @@ export default function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -61,7 +65,43 @@ export default function LoginForm() {
         setError(data.error || "Something went wrong. Please try again.");
         return;
       }
-      setMode("forgot-sent");
+      setNotice("If that is the admin email, a 6-digit code has been sent to it.");
+      setMode("forgot-reset");
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+
+    if (newPassword !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("/api/admin/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, otp, newPassword }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error || "Something went wrong. Please try again.");
+        return;
+      }
+      setOtp("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setPassword("");
+      setNotice("Password updated. Please sign in with your new password.");
+      setMode("login");
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {
@@ -100,7 +140,7 @@ export default function LoginForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
+                placeholder="Admin email"
                 className={inputClass}
               />
               <input
@@ -132,7 +172,7 @@ export default function LoginForm() {
           <>
             <h1 className="text-xl font-bold text-slate-900 mb-2">Reset Password</h1>
             <p className="text-sm text-slate-500 mb-6">
-              Enter your admin email and we&apos;ll send you a link to reset your password.
+              Enter the admin email and we&apos;ll send a 6-digit code to it to reset your password.
             </p>
             <form onSubmit={handleRequestOtp} className="space-y-4">
               <input
@@ -142,12 +182,12 @@ export default function LoginForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
+                placeholder="Admin email"
                 className={inputClass}
               />
               {error && <p className="text-sm text-red-600">{error}</p>}
               <button type="submit" disabled={loading} className={buttonClass}>
-                {loading ? "Sending..." : "Send Reset Link"}
+                {loading ? "Sending..." : "Send Reset Code"}
               </button>
               <button
                 type="button"
@@ -160,20 +200,68 @@ export default function LoginForm() {
           </>
         )}
 
-        {mode === "forgot-sent" && (
+        {mode === "forgot-reset" && (
           <>
-            <h1 className="text-xl font-bold text-slate-900 mb-2">Check your email</h1>
+            <h1 className="text-xl font-bold text-slate-900 mb-2">Enter Code</h1>
             <p className="text-sm text-slate-500 mb-6">
-              If {email || "that email"} belongs to an admin account, we&apos;ve sent a link to reset
-              the password. The link expires in 1 hour.
+              Enter the 6-digit code sent to {email || "the admin email"} and choose a new password.
+              The code expires in 15 minutes.
             </p>
-            <button
-              type="button"
-              onClick={() => goToMode("login")}
-              className="w-full flex items-center justify-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 font-medium"
-            >
-              <ArrowLeft className="w-4 h-4" /> Back to login
-            </button>
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+                autoFocus
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="6-digit code"
+                className={`${inputClass} tracking-[0.5em] text-center font-semibold`}
+              />
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password (min. 8 characters)"
+                className={inputClass}
+              />
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                className={inputClass}
+              />
+              {notice && <p className="text-sm text-emerald-600">{notice}</p>}
+              {error && <p className="text-sm text-red-600">{error}</p>}
+              <button type="submit" disabled={loading} className={buttonClass}>
+                {loading ? "Resetting..." : "Reset Password"}
+              </button>
+              <div className="flex items-center justify-between text-sm">
+                <button
+                  type="button"
+                  onClick={() => goToMode("forgot-request")}
+                  className="text-primary-600 hover:text-primary-700 font-medium"
+                >
+                  Resend code
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToMode("login")}
+                  className="flex items-center gap-1.5 text-slate-500 hover:text-slate-700 font-medium"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Back to login
+                </button>
+              </div>
+            </form>
           </>
         )}
       </div>

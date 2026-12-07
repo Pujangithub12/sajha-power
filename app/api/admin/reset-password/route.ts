@@ -1,22 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
-import { completePasswordRecovery } from "@/lib/appwriteAuth";
+import { resetAdminPasswordWithCode } from "@/lib/appwriteAuth";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
-  const userId = typeof body?.userId === "string" ? body.userId.trim() : "";
-  const secret = typeof body?.secret === "string" ? body.secret.trim() : "";
+  const email = typeof body?.email === "string" ? body.email.trim() : "";
+  const otp = typeof body?.otp === "string" ? body.otp.trim() : "";
   const newPassword = typeof body?.newPassword === "string" ? body.newPassword : "";
 
-  if (!userId || !secret) {
-    return NextResponse.json({ error: "This reset link is invalid." }, { status: 400 });
+  if (!email || !/^\d{6}$/.test(otp) || !newPassword) {
+    return NextResponse.json(
+      { error: "Email, 6-digit code, and new password are required." },
+      { status: 400 }
+    );
   }
   if (newPassword.length < 8) {
     return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
   }
 
-  let result: Awaited<ReturnType<typeof completePasswordRecovery>>;
+  let result: Awaited<ReturnType<typeof resetAdminPasswordWithCode>>;
   try {
-    result = await completePasswordRecovery(userId, secret, newPassword);
+    result = await resetAdminPasswordWithCode(email, otp, newPassword);
   } catch (err) {
     console.error("Failed to reset admin password:", err);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
