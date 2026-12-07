@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X, ChevronDown, LogIn } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, X, ChevronDown, LogIn, LogOut } from "lucide-react";
 
 const navLinks = [
   { name: "Home", href: "/" },
@@ -45,8 +45,20 @@ const navLinks = [
   },
 ];
 
-export default function Navbar() {
+export default function Navbar({ isAdmin = false }: { isAdmin?: boolean }) {
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/admin/logout", { method: "POST" });
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
+  };
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [openMobileDropdown, setOpenMobileDropdown] = useState<string | null>(null);
   const pathname = usePathname();
@@ -157,16 +169,27 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/admin/disclosure"
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                pathname === "/admin/disclosure"
-                  ? "text-primary-700 bg-primary-50"
-                  : "text-slate-600 hover:text-primary-600 hover:bg-slate-100"
-              }`}
-            >
-              <LogIn className="w-4 h-4" /> Login
-            </Link>
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-primary-600 hover:bg-slate-100 transition-all duration-200 disabled:opacity-60"
+              >
+                <LogOut className="w-4 h-4" /> {loggingOut ? "Logging out..." : "Logout"}
+              </button>
+            ) : (
+              <Link
+                href="/admin/disclosure"
+                className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  pathname === "/admin/disclosure"
+                    ? "text-primary-700 bg-primary-50"
+                    : "text-slate-600 hover:text-primary-600 hover:bg-slate-100"
+                }`}
+              >
+                <LogIn className="w-4 h-4" /> Login
+              </Link>
+            )}
             <Link
               href="/contact"
               className="ml-2 px-5 py-2.5 rounded-lg bg-gradient-primary text-white text-sm font-semibold shadow-lg shadow-primary-600/20 hover:shadow-primary-600/40 hover:scale-105 transition-all duration-200"
@@ -249,17 +272,31 @@ export default function Navbar() {
                 </Link>
               );
             })}
-            <Link
-              href="/admin/disclosure"
-              onClick={() => setIsOpen(false)}
-              className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
-                pathname === "/admin/disclosure"
-                  ? "text-primary-700 bg-primary-50"
-                  : "text-slate-600 hover:text-primary-600 hover:bg-slate-50"
-              }`}
-            >
-              <LogIn className="w-4 h-4" /> Login
-            </Link>
+            {isAdmin ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(false);
+                  handleLogout();
+                }}
+                disabled={loggingOut}
+                className="w-full flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium text-slate-600 hover:text-primary-600 hover:bg-slate-50 transition-colors disabled:opacity-60"
+              >
+                <LogOut className="w-4 h-4" /> {loggingOut ? "Logging out..." : "Logout"}
+              </button>
+            ) : (
+              <Link
+                href="/admin/disclosure"
+                onClick={() => setIsOpen(false)}
+                className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                  pathname === "/admin/disclosure"
+                    ? "text-primary-700 bg-primary-50"
+                    : "text-slate-600 hover:text-primary-600 hover:bg-slate-50"
+                }`}
+              >
+                <LogIn className="w-4 h-4" /> Login
+              </Link>
+            )}
             <Link
               href="/contact"
               onClick={() => setIsOpen(false)}
