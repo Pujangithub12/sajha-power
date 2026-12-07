@@ -1,6 +1,9 @@
 import crypto from "crypto";
-import bcrypt from "bcryptjs";
 import type { NextRequest } from "next/server";
+
+// Admin credentials live in Appwrite Auth (see lib/appwriteAuth.ts). This
+// module only handles the signed session cookie issued after Appwrite
+// confirms a login.
 
 export const ADMIN_SESSION_COOKIE = "admin_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12; // 12 hours
@@ -15,22 +18,6 @@ function getSessionSecret(): string {
 
 function sign(payload: string): string {
   return crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("base64url");
-}
-
-export function checkAdminEmail(email: string): boolean {
-  const expected = process.env.ADMIN_EMAIL;
-  if (!expected) {
-    throw new Error("Missing required environment variable: ADMIN_EMAIL");
-  }
-  return email.trim().toLowerCase() === expected.trim().toLowerCase();
-}
-
-export async function checkAdminPassword(password: string): Promise<boolean> {
-  const expectedHash = process.env.ADMIN_PASSWORD_HASH;
-  if (!expectedHash) {
-    throw new Error("Missing required environment variable: ADMIN_PASSWORD_HASH");
-  }
-  return bcrypt.compare(password, expectedHash);
 }
 
 export function createSessionToken(): { token: string; maxAge: number } {

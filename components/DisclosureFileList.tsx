@@ -1,4 +1,6 @@
-import { FileText, Image as ImageIcon, Download, Calendar, FileQuestion } from "lucide-react";
+import { FileText, Image as ImageIcon, Download, Calendar, FileQuestion, FolderOpen } from "lucide-react";
+import DisclosureEditButton from "@/components/DisclosureEditButton";
+import DisclosureDeleteButton from "@/components/DisclosureDeleteButton";
 import type { DisclosureCategory, DisclosureFile } from "@/lib/appwrite";
 
 function formatSize(bytes: number): string {
@@ -9,7 +11,7 @@ function formatSize(bytes: number): string {
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
     year: "numeric",
-    month: "long",
+    month: "short",
     day: "numeric",
   });
 }
@@ -21,59 +23,83 @@ function fileIcon(contentType: string) {
   return FileQuestion;
 }
 
+function fileType(file: DisclosureFile): string {
+  const ext = file.originalName.split(".").pop();
+  return ext && ext !== file.originalName ? ext.toUpperCase() : "FILE";
+}
+
 export default function DisclosureFileList({
   category,
   files,
-  accentText = "text-primary-600",
-  accentBg = "bg-primary-50",
+  isAdmin = false,
 }: {
   category: DisclosureCategory;
   files: DisclosureFile[];
-  accentText?: string;
-  accentBg?: string;
+  isAdmin?: boolean;
 }) {
   if (files.length === 0) {
     return (
-      <div className="text-center py-16 bg-slate-50 rounded-2xl border border-slate-100">
-        <FileQuestion className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-        <p className="text-slate-500 font-medium">No documents published yet.</p>
-        <p className="text-slate-400 text-sm mt-1">Check back soon.</p>
+      <div className="text-center px-6 py-20">
+        <div className="w-16 h-16 rounded-2xl bg-primary-50 flex items-center justify-center mx-auto mb-4">
+          <FolderOpen className="w-8 h-8 text-primary-400" />
+        </div>
+        <p className="text-slate-700 font-semibold">No documents available yet</p>
+        <p className="text-slate-500 text-sm mt-1">Published documents will appear here.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <ul className="divide-y divide-slate-100">
       {files.map((file) => {
         const Icon = fileIcon(file.contentType);
         return (
-          <div
+          <li
             key={file.id}
-            className="flex items-center justify-between gap-4 bg-slate-50 rounded-2xl p-6 border border-slate-100 hover:shadow-md transition-all duration-300"
+            className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-5 hover:bg-primary-50/50 transition-colors"
           >
             <div className="flex items-center gap-4 min-w-0">
-              <div
-                className={`w-12 h-12 rounded-xl ${accentBg} flex items-center justify-center flex-shrink-0`}
-              >
-                <Icon className={`w-6 h-6 ${accentText}`} />
+              <div className="relative w-12 h-12 rounded-xl bg-primary-50 border border-primary-100 flex items-center justify-center flex-shrink-0 group-hover:bg-primary-100 transition-colors">
+                <Icon className="w-6 h-6 text-primary-600" />
               </div>
               <div className="min-w-0">
-                <h3 className="font-semibold text-slate-900 truncate">{file.title}</h3>
-                <p className="text-sm text-slate-500 flex items-center gap-1 mt-1 flex-wrap">
-                  <Calendar className="w-3.5 h-3.5" /> {formatDate(file.uploadedAt)} &middot;{" "}
-                  {formatSize(file.size)}
+                <h3 className="font-semibold text-slate-900 group-hover:text-primary-700 transition-colors break-words">
+                  {file.title}
+                </h3>
+                <p className="text-sm text-slate-500 truncate mt-0.5" title={file.originalName}>
+                  {file.originalName}
+                </p>
+                <p className="text-xs text-slate-500 flex items-center gap-x-2 gap-y-1 mt-1.5 flex-wrap">
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" /> {formatDate(file.uploadedAt)}
+                  </span>
+                  <span className="text-slate-300">&bull;</span>
+                  <span>{formatSize(file.size)}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold tracking-wide">
+                    {fileType(file)}
+                  </span>
                 </p>
               </div>
             </div>
+            <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
             <a
               href={`/api/disclosure/download?category=${category}&id=${file.id}`}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-primary text-white text-sm font-semibold shadow hover:shadow-lg hover:scale-105 transition-all flex-shrink-0"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-primary-200 text-primary-700 text-sm font-semibold hover:bg-gradient-primary hover:text-white hover:border-transparent hover:shadow transition-all shrink-0"
             >
               <Download className="w-4 h-4" /> Download
             </a>
-          </div>
+            {isAdmin && (
+              <>
+                <DisclosureEditButton category={category} file={file} />
+                <DisclosureDeleteButton category={category} id={file.id} />
+              </>
+            )}
+            </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

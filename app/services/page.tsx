@@ -1,6 +1,7 @@
 "use client";
 
-import { Droplets, Zap, Wrench, BarChart3, CheckCircle2 } from "lucide-react";
+import Image from "next/image";
+import { Droplets, Zap, Wrench, CheckCircle2 } from "lucide-react";
 
 const mainServices = [
   {
@@ -19,6 +20,7 @@ const mainServices = [
     color: "from-primary-500 to-primary-700",
     bgColor: "bg-primary-50",
     textColor: "text-primary-600",
+    image: "/sajha/GlobalHydro.png",
   },
   {
     icon: Zap,
@@ -36,6 +38,7 @@ const mainServices = [
     color: "from-secondary-500 to-secondary-700",
     bgColor: "bg-secondary-50",
     textColor: "text-secondary-600",
+    image: "/sajha/transmission-line.jfif",
   },
   {
     icon: Wrench,
@@ -53,23 +56,7 @@ const mainServices = [
     color: "from-amber-500 to-orange-700",
     bgColor: "bg-amber-50",
     textColor: "text-amber-600",
-  },
-  {
-    icon: BarChart3,
-    title: "Energy Consulting & EIA",
-    shortDesc: "Expert advisory services for energy projects.",
-    description:
-      "Our consulting division provides specialized services including feasibility studies, environmental impact assessments, financial modeling, and project management. We help clients navigate regulatory requirements and optimize project outcomes.",
-    features: [
-      "Feasibility studies & DPR preparation",
-      "Environmental Impact Assessment (EIA)",
-      "IEE & EMP preparation",
-      "Financial modeling & valuation",
-      "Project management & supervision",
-    ],
-    color: "from-rose-500 to-red-700",
-    bgColor: "bg-rose-50",
-    textColor: "text-rose-600",
+    image: "/sajha/33 kV double Circuit to Lamosanghu.jpg",
   },
 ];
 
@@ -130,30 +117,45 @@ export default function ServicesPage() {
                   <div
                     className={`relative aspect-[4/3] rounded-3xl bg-gradient-to-br ${service.color} overflow-hidden shadow-xl`}
                   >
-                    <div className="absolute inset-0 opacity-20">
-                      <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                        <defs>
-                          <pattern
-                            id={`grid-${index}`}
-                            width="10"
-                            height="10"
-                            patternUnits="userSpaceOnUse"
-                          >
-                            <path
-                              d="M 10 0 L 0 0 0 10"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="0.5"
-                              className="text-white"
-                            />
-                          </pattern>
-                        </defs>
-                        <rect width="100" height="100" fill={`url(#grid-${index})`} />
-                      </svg>
-                    </div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <service.icon className="w-24 h-24 text-white/30" />
-                    </div>
+                    {service.image ? (
+                      <>
+                        <Image
+                          src={service.image}
+                          alt={service.title}
+                          fill
+                          className="object-cover"
+                          sizes="(min-width: 1024px) 50vw, 100vw"
+                        />
+                        <div className="absolute inset-0 bg-black/10" />
+                      </>
+                    ) : (
+                      <>
+                        <div className="absolute inset-0 opacity-20">
+                          <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+                            <defs>
+                              <pattern
+                                id={`grid-${index}`}
+                                width="10"
+                                height="10"
+                                patternUnits="userSpaceOnUse"
+                              >
+                                <path
+                                  d="M 10 0 L 0 0 0 10"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="0.5"
+                                  className="text-white"
+                                />
+                              </pattern>
+                            </defs>
+                            <rect width="100" height="100" fill={`url(#grid-${index})`} />
+                          </svg>
+                        </div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <service.icon className="w-24 h-24 text-white/30" />
+                        </div>
+                      </>
+                    )}
                     <div className="absolute bottom-6 left-6 right-6">
                       <span className="inline-block px-3 py-1 rounded-full bg-white/20 backdrop-blur-md text-white text-xs font-semibold">
                         {service.title}

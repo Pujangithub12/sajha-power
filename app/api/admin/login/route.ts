@@ -1,10 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  ADMIN_SESSION_COOKIE,
-  checkAdminEmail,
-  checkAdminPassword,
-  createSessionToken,
-} from "@/lib/adminAuth";
+import { ADMIN_SESSION_COOKIE, createSessionToken } from "@/lib/adminAuth";
+import { verifyAdminLogin } from "@/lib/appwriteAuth";
 
 export async function POST(request: NextRequest) {
   let email: string;
@@ -17,11 +13,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  // Always run both checks (rather than short-circuiting) so a wrong email
-  // doesn't skip the bcrypt comparison and create a timing side-channel.
-  const emailOk = Boolean(email) && checkAdminEmail(email);
-  const passwordOk = Boolean(password) && (await checkAdminPassword(password));
-  if (!emailOk || !passwordOk) {
+  let valid = false;
+  try {
+    valid = Boolean(email && password) && (await verifyAdminLogin(email, password));
+  } catch (err) {
+    console.error("Appwrite admin login failed:", err);
+    return NextResponse.json({ error: "Sign-in is unavailable. Please try again." }, { status: 500 });
+  }
+
+  if (!valid) {
     return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
   }
 
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   response.cookies.set(ADMIN_SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge,
   });

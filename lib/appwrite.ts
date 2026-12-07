@@ -136,6 +136,25 @@ export async function removeManifestEntry(
   return removed;
 }
 
+export async function updateManifestEntry(
+  category: DisclosureCategory,
+  id: string,
+  changes: Pick<DisclosureFile, "title" | "originalName">
+): Promise<DisclosureFile | null> {
+  const files = await getManifest(category);
+  const index = files.findIndex((f) => f.id === id);
+  if (index === -1) return null;
+  files[index] = { ...files[index], ...changes };
+  await saveManifest(category, files);
+  return files[index];
+}
+
+// Renames the stored file in Appwrite so downloads use the new filename.
+export async function renameDocument(id: string, name: string): Promise<void> {
+  const storage = getStorage();
+  await storage.updateFile({ bucketId: getBucketId(), fileId: id, name });
+}
+
 export async function uploadDocument(buffer: Buffer, filename: string): Promise<{ id: string }> {
   const storage = getStorage();
   const id = ID.unique();
